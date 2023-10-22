@@ -1,52 +1,43 @@
-class Program
 {
-    static void Main(string[] args)
+    static void Main()
     {
-        // Create claims for the SAML token
-        List<Claim> claims = new List<Claim>
+        // Load the .cer certificate
+        X509Certificate2 cert = new X509Certificate2("path_to_your_certificate.cer");
+
+        // Get the public key from the certificate
+        var publicKey = cert.GetRSAPublicKey();
+
+        // Convert the public key to an RSA security key
+        var rsaSecurityKey = new RsaSecurityKey(publicKey);
+
+        // Use the rsaSecurityKey as needed with System.IdentityModel.Tokens.SecurityKey
+
+        // Example usage:
+        var tokenValidationParameters = new TokenValidationParameters
         {
-            new Claim(ClaimTypes.Name, "username"),
-            new Claim(ClaimTypes.Email, "user@example.com"),
-            // Add more claims here as needed
+            IssuerSigningKey = rsaSecurityKey,
+            // Other parameters...
         };
-        ClaimsIdentity claimsIdentity = new ClaimsIdentity(claims);
-
-        // Load the issuer's private key
-        X509Certificate2 issuerCertificate = new X509Certificate2("path_to_issuer_private_certificate.pfx", "certificate_password");
-        AsymmetricKeyParameter privateKey = DotNetUtilities.GetKeyPair(issuerCertificate.PrivateKey).Private;
-
-        // Create a SAML token descriptor
-        SecurityTokenDescriptor tokenDescriptor = new SecurityTokenDescriptor
-        {
-            Subject = claimsIdentity,
-            AppliesToAddress = "your_applies_to_address",
-            TokenIssuerName = "your_token_issuer",
-            Lifetime = new Lifetime(DateTime.UtcNow, DateTime.UtcNow.AddMinutes(30)),
-            SigningCredentials = new SigningCredentials(new X509SecurityKey(issuerCertificate), SecurityAlgorithms.RsaSha256Signature, SecurityAlgorithms.Sha256Digest, new SecurityKeyIdentifier(new X509ThumbprintKeyIdentifierClause(issuerCertificate)))
-        };
-
-        // Creating a SAML token using the SamlSecurityTokenHandler
-        SamlSecurityTokenHandler samlTokenHandler = new SamlSecurityTokenHandler();
-        SecurityToken samlToken = samlTokenHandler.CreateToken(tokenDescriptor);
-
-        // Convert the SAML token to a string
-        string serializedToken = samlTokenHandler.WriteToken(samlToken);
-
-        // Load the service provider's public key
-        string serviceProviderPublicKeyPath = "path_to_service_provider_public_key.pem"; // Update with the actual path
-        PemReader pemReader = new PemReader(System.IO.File.OpenText(serviceProviderPublicKeyPath));
-        AsymmetricKeyParameter publicKey = pemReader.ReadObject() as AsymmetricKeyParameter;
-
-        // Encrypt the SAML token using the service provider's public key
-        IBufferedCipher cipher = CipherUtilities.GetCipher("RSA/ECB/PKCS1Padding");
-        cipher.Init(true, publicKey);
-        byte[] tokenBytes = Encoding.UTF8.GetBytes(serializedToken);
-        byte[] encryptedBytes = cipher.DoFinal(tokenBytes);
-
-        // Convert the encrypted bytes back to a string (for demonstration purposes)
-        string encryptedTokenString = Convert.ToBase64String(encryptedBytes);
-
-        // Display the encrypted token
-        Console.WriteLine("Encrypted SAML token: " + encryptedTokenString);
     }
-}
+}Replace "path_to_your_certificate.cer" with the actual path to your{
+    static void Main()
+    {
+        // Load the .cer certificate
+        X509Certificate2 cert = new X509Certificate2("path_to_your_certificate.cer");
+
+        // Get the public key from the certificate
+        var publicKey = cert.GetRSAPublicKey();
+
+        // Convert the public key to an RSA security key
+        var rsaSecurityKey = new RsaSecurityKey(publicKey);
+
+        // Use the rsaSecurityKey as needed with System.IdentityModel.Tokens.SecurityKey
+
+        // Example usage:
+        var tokenValidationParameters = new TokenValidationParameters
+        {
+            IssuerSigningKey = rsaSecurityKey,
+            // Other parameters...
+        };
+    }
+}Replace "path_to_your_certificate.cer" with the actual path to your
