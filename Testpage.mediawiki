@@ -3,41 +3,60 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Microsoft.IdentityModel.Tokens.Saml;
+using Org.BouncyCastle.Crypto;
+using Org.BouncyCastle.Security;
 
 class Program
 {
     static void Main(string[] args)
     {
-        // Example ClaimsIdentity
-        ClaimsIdentity claimsIdentity = new ClaimsIdentity(new List<Claim>
+        // Create claims for the SAML token
+        List<Claim> claims = new List<Claim>
         {
             new Claim(ClaimTypes.Name, "username"),
             new Claim(ClaimTypes.Email, "user@example.com"),
             // Add more claims here as needed
-        });
+        };
+        ClaimsIdentity claimsIdentity = new ClaimsIdentity(claims);
 
-        // Example X509 certificate
-        X509Certificate2 certificate = new X509Certificate2("path_to_certificate.pfx", "certificate_password");
+        // Load the issuer's private key
+        X509Certificate2 issuerCertificate = new X509Certificate2("path_to_issuer_private_certificate.pfx", "certificate_password");
+        AsymmetricKeyParameter privateKey = DotNetUtilities.GetKeyPair(issuerCertificate.PrivateKey).Private;
 
-        // Creating a SecurityTokenDescriptor
+        // Create a SAML token descriptor
         SecurityTokenDescriptor tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = claimsIdentity,
-            TokenIssuerName = "your_token_issuer",
             AppliesToAddress = "your_applies_to_address",
-            SigningCredentials = new X509SigningCredentials(certificate)
+            TokenIssuerName = "your_token_issuer",
+            Lifetime = new Lifetime(DateTime.UtcNow, DateTime.UtcNow.AddMinutes(30)),
+            SigningCredentials = new SigningCredentials(new X509SecurityKey(issuerCertificate), SecurityAlgorithms.RsaSha256Signature)
         };
 
         // Creating a SAML token using the SamlSecurityTokenHandler
         SamlSecurityTokenHandler samlTokenHandler = new SamlSecurityTokenHandler();
-        SecurityToken securityToken = samlTokenHandler.CreateToken(tokenDescriptor);
+        SecurityToken samlToken = samlTokenHandler.CreateToken(tokenDescriptor);
 
-        // Further processing with the SecurityToken
-        // For example, you can serialize the token or send it to the service provider
-        string serializedToken = samlTokenHandler.WriteToken(securityToken);
+        // Convert the SAML token to a string
+        string serializedToken = samlTokenHandler.WriteToken(samlToken);
 
-        // Display the serialized token
-        Console.WriteLine("Serialized SAML token: " + serializedToken);
+        // Load the service provider's public key
+        string serviceProviderPublicKeyPath = "path_to_service_provider_public_key.pem"; // Update with the actual path
+        PemReader pemReader = new PemReader(System.IO.File.OpenText(serviceProviderPublicKeyPath));
+        AsymmetricKeyParameter publicKey = pemReader.ReadObject() as AsymmetricKeyParameter;
+
+        // Encrypt the SAML token using the service provider's public key
+        IBufferedCipher cipher = CipherUtilities.GetCipher("RSA/ECB/PKCS1Padding");
+        cipher.Init(true, publicKey);
+        byte[] tokenBytes = Encoding.UTF8.GetBytes(serializedToken);
+        byte[] encryptedBytes = cipher.DoFinal(tokenBytes);
+
+        // Convert the encrypted bytes back to a string (for demonstration purposes)
+        string encryptedTokenString = Convert.ToBase64String(encryptedBytes);
+
+        // Display the encrypted token
+        Console.WriteLine("Encrypted SAML token: " + encryptedTokenString);
     }
 }
