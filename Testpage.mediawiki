@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.IdentityModel.Tokens.Saml;
 
 class Program
 {
@@ -28,7 +29,15 @@ class Program
             SigningCredentials = new X509SigningCredentials(certificate)
         };
 
-        // Further processing with the SecurityTokenDescriptor
-        // ...
+        // Creating a SAML token using the SamlSecurityTokenHandler
+        SamlSecurityTokenHandler samlTokenHandler = new SamlSecurityTokenHandler();
+        SecurityToken securityToken = samlTokenHandler.CreateToken(tokenDescriptor);
+
+        // Further processing with the SecurityToken
+        // For example, you can serialize the token or send it to the service provider
+        string serializedToken = samlTokenHandler.WriteToken(securityToken);
+
+        // Display the serialized token
+        Console.WriteLine("Serialized SAML token: " + serializedToken);
     }
 }
